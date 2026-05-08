@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.price is number && data.price >= 0 &&
+             data.category is string && data.category.size() <= 50;
+    }
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string && data.email.size() <= 256;
+    }
+
+    // --- Rules ---
+
+    match /products/{productId} {
+      allow list: if true; // Public catalog
+      allow get: if isValidId(productId);
+      
+      allow create: if isSignedIn() && isEmailVerified() && isValidProduct(incoming()) && (
+        incoming().keys().hasAll(['name', 'price', 'category', 'imageUrl', 'sellerId']) &&
+        incoming().keys().size() >= 5
+      );
+
+      allow update: if isSignedIn() && isEmailVerified() && (
+        // Only seller can update their product
+        (existing().sellerId == request.auth.uid && isValidProduct(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'price', 'category', 'imageUrl'])
+        ))
+      );
+      
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isSignedIn() && isEmailVerified() && isValidId(reviewId) &&
+                        incoming().userId == request.auth.uid &&
+                        incoming().productId == productId;
+      }
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarUrl', 'purchasedItems'])
+      );
+    }
+    
+    // Testing doc
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

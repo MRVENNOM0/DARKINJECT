@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A gaming tool or asset for sale",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "panelUrl": { "type": "string", "description": "Direct access link for purchased assets" },
+        "panelUsername": { "type": "string" },
+        "panelPassword": { "type": "string" },
+        "pricingPlans": {
+          "type": "object",
+          "additionalProperties": { "type": "number" },
+          "description": "Map of duration in days to credit price (e.g., { '7': 50 })"
+        },
+        "sellerId": { "type": "string" },
+        "rating": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "price", "category", "imageUrl"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "UserStatus": {
+      "title": "User Status",
+      "description": "Tracking user online state and wallet",
+      "type": "object",
+      "properties": {
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "isOnline": { "type": "boolean" },
+        "userId": { "type": "string" },
+        "credits": { "type": "number", "description": "User balance in credits" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" }
+      }
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "A record of a user purchase",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "panelUrl": { "type": "string" },
+        "panelUsername": { "type": "string" },
+        "panelPassword": { "type": "string" },
+        "durationDays": { "type": "number" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "purchasedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "price", "purchasedAt", "expiresAt"]
+    }
+  },
+  "firestore": {
+    "products": {
+      "schema": "Product",
+      "description": "Collection of all marketplace products"
+    },
+    "categories": {
+      "schema": "Category",
+      "description": "Available product categories"
+    },
+    "user_status": {
+      "schema": "UserStatus",
+      "description": "Real-time user presence data"
+    },
+    "user_status/{userId}/purchases": {
+      "schema": "Purchase",
+      "description": "Records of items purchased by a specific user"
+    }
+  }
+}
